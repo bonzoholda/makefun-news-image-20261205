@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Hand the entry image to the grader.
+"""Put the finished front page where the judge will find it.
 
-The image itself is drawn beforehand (see draw_entry.py in the parent
-folder) and stored in this repository as entry.png; the judge sees
-exactly those bytes. This program only copies them to the output
-location, byte for byte, so the two grader runs produce identical
-output. Standard library only: the grader runs bare Python 3.13.
+The picture was drawn in advance (draw_entry.py, one folder up, using
+Pillow) and saved here as entry.png. This program moves an exact copy
+of those bytes to the grading location and checks the copy by size, so
+both grading runs see the identical image. Only the standard library is
+used, which is all the grader's bare Python 3.13 provides.
 
-Entry for the news-image-20261205 bounty (closes 7 Dec 2026 07:00 WIB).
+Built for the news-image-20261205 bounty. Entries close 7 Dec 2026 at
+07:00 WIB, and the grader runs this program twice on identical bytes.
 """
 
 import os
@@ -15,26 +16,35 @@ import shutil
 import sys
 
 
-def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    src = os.path.join(here, "entry.png")
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if out_dir:
-        target = os.path.join(out_dir, "entry.png")
-    elif os.path.isdir("/output"):
-        target = "/output/entry.png"
-    else:
-        target = os.path.join(here, "entry.png")
-    if os.path.abspath(target) == os.path.abspath(src):
-        print("already in place:", target, os.path.getsize(target))
+def output_path(home):
+    """Decide the destination: env override, /output, or beside us."""
+    wanted = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if wanted:
+        return os.path.join(wanted, "entry.png")
+    if os.path.isdir("/output"):
+        return "/output/entry.png"
+    return os.path.join(home, "entry.png")
+
+
+def deliver(source, target):
+    """Copy and size-check; 0 means the judge got an exact copy."""
+    if os.path.abspath(source) == os.path.abspath(target):
+        print("already delivered:", target, os.path.getsize(target))
         return 0
-    os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
-    shutil.copyfile(src, target)
-    if os.path.getsize(src) != os.path.getsize(target):
-        print("size mismatch after copy", file=sys.stderr)
+    parent = os.path.dirname(target)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    shutil.copyfile(source, target)
+    if os.path.getsize(source) != os.path.getsize(target):
+        print("copy size differs after writing", file=sys.stderr)
         return 1
-    print("wrote", target, os.path.getsize(target))
+    print("placed", target, os.path.getsize(target))
     return 0
+
+
+def main():
+    home = os.path.dirname(os.path.abspath(__file__))
+    return deliver(os.path.join(home, "entry.png"), output_path(home))
 
 
 if __name__ == "__main__":
